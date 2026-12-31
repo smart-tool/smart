@@ -5,13 +5,14 @@ Summary:        String matching algorithms research tool
 
 # GPL-3.0-or-later: smart
 # BSD-2-Clause: source/algos/include/timer.h
+# BSD-3-Clause: source/algos/hc?.c, fhc?.c, lhc?.c, shc?.c (Matt Palmer)
 # MIT: source/algos/musl*.c, source/algos/include/search_large.h (musl)
 # LicenseRef-SMART-2011: source/algos/fs-w*.c, fsbndm-w*.c, sbndm-w*.c, a
 #   BSD-style license of Simone Faro and Thierry Lecroq (keep the notice,
 #   mark modified versions, no endorsement), not yet in fedora-license-data
 # LicenseRef-Fedora-Public-Domain: the Canterbury and Protein corpus texts,
 #   and the Project Gutenberg eBooks of smart-data
-License:        GPL-3.0-or-later AND BSD-2-Clause AND MIT AND LicenseRef-SMART-2011
+License:        GPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause AND MIT AND LicenseRef-SMART-2011
 URL:            https://github.com/rurban/smart
 # The archive of the tag without the files whose license is not clear:
 # data/italianTexts, data/midimusic, and the unused results/js/RGraph.*.

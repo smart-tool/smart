@@ -39,7 +39,7 @@ source/algos/bram3.c, bram5.c, bram7.c:
   from https://github.com/ostafen/smart (Stefano Scafiti), GPL-3.
 
 source/algos/*hc[1-8].c (hc, fhc, lhc, shc):
-  Copyright 2022 Matt Palmer, contributed to SMART.
+  Copyright 2022 Matt Palmer, contributed to SMART, BSD-3-Clause.
 
 The texts in data/
 ------------------

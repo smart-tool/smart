@@ -1,5 +1,6 @@
 /*
- * Copyright 2022 Matt Palmer.  All rights reserved.
+ * Copyright 2022 Matt Palmer.
+ * SPDX-License-Identifier: BSD-3-Clause
  *
  * This is an implementation of the HashChain algorithm, (currently unpublished) by Matt Palmer.
  * It is a factor search similar to WFR or the QF family of algorithms.
