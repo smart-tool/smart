@@ -1,3 +1,6 @@
+/* SMART: string matching algorithms research tool.
+ * Copyright (C) 2024 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // fallback for algos with m>X constraints
 
 void preSA(unsigned char *x, int m, unsigned int S[]) {

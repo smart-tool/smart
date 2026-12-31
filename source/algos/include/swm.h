@@ -1,4 +1,8 @@
 /*
+ * SMART: string matching algorithms research tool.
+ * Copyright (C) 2026 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * Simplified Wu-Manber multi-pattern API.
  *
  * The matcher groups patterns so no group contains two equal two-byte

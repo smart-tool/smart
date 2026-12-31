@@ -1,3 +1,8 @@
+/* SMART: string matching algorithms research tool.
+ * Copyright (C) 2024 Reini Urban
+ * The two-way search is from the memmem of musl, under the MIT license:
+ * Copyright © 2005-2020 Rich Felker, et al.
+ * SPDX-License-Identifier: GPL-3.0-or-later AND MIT */
 // fallback for algos with m<32, m>=XSIZE or similar constraints
 // from musl memmem
 #include <stddef.h>

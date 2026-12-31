@@ -1,6 +1,8 @@
 /*
  * SMART: string matching algorithms research tool.
  * Copyright (C) 2012 Simone Faro and Thierry Lecroq
+ * Copyright (C) 2026 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Succinct Backward DAWG Matching (SBDM), K. Fredriksson, JEA 13 (2008),
  * doi:10.1145/1412228.1455263. The backward DAWG factor test is represented

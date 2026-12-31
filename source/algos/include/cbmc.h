@@ -1,3 +1,6 @@
+/* SMART: string matching algorithms research tool.
+ * Copyright (C) 2024 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 #include <assert.h>
 #ifndef MIN_M
 #define MIN_M 0

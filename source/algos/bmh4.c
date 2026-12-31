@@ -1,6 +1,8 @@
 /*
  * SMART: string matching algorithms research tool.
  * Copyright (C) 2012 Simone Faro and Thierry Lecroq
+ * Copyright (C) 2026 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Boyer-Moore-Horspool with 4-grams. The q-gram shift table replaces
  * Horspool's final-character table; see T. Lecroq, "Experimental results on

@@ -1,5 +1,7 @@
 /*
  * SMART: string matching algorithms research tool.
+ * Copyright (C) 2026 Reini Urban
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Exact polynomial Rabin-Karp with an AVX2 chunked eight-lane rolling hash.
  * Hash matches are always verified with memcmp.  Unlike simdkr.c, which is
