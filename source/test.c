@@ -33,9 +33,6 @@
 #include "algos/include/define.h"
 #include "sets.h"
 
-#ifndef BINDIR
-#define BINDIR "bin"
-#endif
 
 //#define SIGMA 256
 #define TSIZE 1048576
@@ -69,7 +66,7 @@ void printManual() {
   printf("\n\tSMART UTILITY FOR TESTING STRING MATCHING ALGORITHMS\n\n");
   printf("\tusage: ./test ALGONAME [-nv][text [patlen]] | [--files pattern_file text_file]\n");
   printf("\tTest the program named \"ALGONAME\" for correctness.\n");
-  printf("\tThe program \"ALGONAME\" must be located in %s/\n", BINDIR);
+  printf("\tThe program \"ALGONAME\" must be located in %s/\n", SMART_BINDIR);
   printf("\tOnly programs in smart format can be tested.\n");
   printf("\t-nv non-verbose (i.e. silent)\n");
   printf("\ttext: optional data/text corpus(es) to use\n");
@@ -115,39 +112,40 @@ int execute(char *algoname, unsigned char *P, int m, unsigned char *T, int n,
   }
   int is_printable1 = hexquote(cmd1, P, m);
   int is_printable2 = hexquote(cmd2, T, n);
-  size_t sz = 20 + 8 /*the 2 numbers (max 4 digit)*/ + strlen(BINDIR) + strlen(algoname) + m + n;
+  const char *bindir = SMART_BINDIR;
+  size_t sz = 20 + 8 /*the 2 numbers (max 4 digit)*/ + strlen(bindir) + strlen(algoname) + m + n;
   if (is_printable1 && is_printable2) {
     command = malloc(sz + 1);
     if (command)
-      snprintf(command, sz, "%s/%s %s %d %s %d", BINDIR, algoname, P, m, T, n);
+      snprintf(command, sz, "%s/%s %s %d %s %d", bindir, algoname, P, m, T, n);
   }
   else if (is_printable1 && !is_printable2) {
     sz += 3 + strlen(cmd2);
     command = malloc(sz + 1);
     if (command)
-      snprintf(command, sz, "%s/%s %s %d $'%s' %d", BINDIR, algoname, P, m, cmd2, n);
+      snprintf(command, sz, "%s/%s %s %d $'%s' %d", bindir, algoname, P, m, cmd2, n);
   }
   else if (!is_printable1 && is_printable2) {
     sz += 3 + strlen(cmd1);
     command = malloc(sz + 1);
     if (command)
-      snprintf(command, sz, "%s/%s $'%s' %d %s %d", BINDIR, algoname, cmd1, m, T, n);
+      snprintf(command, sz, "%s/%s $'%s' %d %s %d", bindir, algoname, cmd1, m, T, n);
   }
   else {
     sz += 6 + strlen(cmd1) + strlen(cmd2);
     command = malloc(sz + 1);
     if (command)
-      snprintf(command, sz, "%s/%s $'%s' %d $'%s' %d", BINDIR, algoname, cmd1, m, cmd2, n);
+      snprintf(command, sz, "%s/%s $'%s' %d $'%s' %d", bindir, algoname, cmd1, m, cmd2, n);
   }
   free(cmd1);
   free(cmd2);
   if (verbose)
     printf("%s\n", command);
 #else
-  char command[100];
+  char command[640];
   (void)P;
   (void)T;
-  sprintf(command, "./%s/%s shared %d %d %d %d %d %d %d", BINDIR, algoname,
+  snprintf(command, sizeof(command), "%s/%s shared %d %d %d %d %d %d %d", SMART_BINDIR, algoname,
           shmids[shm_P].key, m, shmids[shm_T].key, n, shmids[shm_r].key,
           shmids[shm_e].key, shmids[shm_pre].key);
 #endif
@@ -184,9 +182,9 @@ int attempt(int *rip, int *count, unsigned char *P, int m, unsigned char *T,
     pT = printable((char *)T, n, &is_printable2);
 #ifdef DEBUG
     if (is_printable1)
-      printf("\t%d %s/%s %s %d ", *rip, BINDIR, algoname, P, m);
+      printf("\t%d %s/%s %s %d ", *rip, SMART_BINDIR, algoname, P, m);
     else
-      printf("\t%d %s/%s $'%s' %d", *rip, BINDIR, algoname, pP, m);
+      printf("\t%d %s/%s $'%s' %d", *rip, SMART_BINDIR, algoname, pP, m);
     if (is_printable2)
       printf("%s %d ", T, n);
     else
@@ -205,7 +203,7 @@ int attempt(int *rip, int *count, unsigned char *P, int m, unsigned char *T,
              "\tfound %d occ instead of %d\n\n",
              algoname, *rip,
 #ifndef DEBUG
-             BINDIR, algoname, pP, m, pT, n,
+             SMART_BINDIR, algoname, pP, m, pT, n,
 #endif
              occur2, occur1);
       free(pP);
@@ -260,8 +258,8 @@ int main(int argc, char *argv[]) {
     strncpy(parameter, argv[argn++], SZNCPY(parameter));
     verbose = 0;
   }
-  char algopath[100] = BINDIR "/";
-  strncat(algopath, algoname, SZNCAT(algopath));
+  char algopath[512];
+  snprintf(algopath, sizeof(algopath), "%s/%s", SMART_BINDIR, algoname);
   FILE *fp = fopen(algopath, "r");
   int id = search_ALGO(ALGO_NAME, algoname);
   if (!fp) {
@@ -335,7 +333,7 @@ int main(int argc, char *argv[]) {
       int num_buffers = split_filelist(text, list_of_filenames);
       for (int k = 0; k < num_buffers; k++) {
         char fullpath[800];
-        snprintf(fullpath, sizeof(fullpath), "data/%s", list_of_filenames[k]);
+        snprintf(fullpath, sizeof(fullpath), "%s/data/%s", SMART_DATADIR, list_of_filenames[k]);
         // initialize the frequency vector
         if (!(n = getText(T, fullpath, FREQ, TSIZE, verbose))) {
           exit(1);
@@ -343,7 +341,7 @@ int main(int argc, char *argv[]) {
       }
     } else {
       char fullpath[800];
-      snprintf(fullpath, sizeof(fullpath), "data/%s", text);
+      snprintf(fullpath, sizeof(fullpath), "%s/data/%s", SMART_DATADIR, text);
       n = getText(T, fullpath, FREQ, TSIZE, verbose);
     }
     argn++;

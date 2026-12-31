@@ -1,6 +1,5 @@
 #!/bin/sh
 set -e
-./logo
 CC="${CC:-gcc}"
 MACHINE="$(uname -m)"
 ARCH="$($CC -dumpmachine | cut -f1 -d-)"

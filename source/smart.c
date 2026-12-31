@@ -49,10 +49,6 @@ unsigned int MINLEN = 1,
 // now ISO 8601, was %Y:%m:%d %H:%M:%S
 #define TIME_FORMAT "%Y-%m-%d %H:%M:%S"
 
-#ifndef BINDIR
-#define BINDIR "bin"
-#endif
-
 struct options {
   unsigned simple : 1;
   unsigned dif : 1;
@@ -89,9 +85,26 @@ static void timeout_handler(int signal) {
 
 //NOLINTBEGIN(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
 
+static void printLogo(void) {
+  printf("                                \n"
+         "\t                          _   \n"
+         "\t ___ _ __ ___   __ _ _ __| |_ \n"
+         "\t/ __|  _   _ \\ / _  |  __| __|\n"
+         "\t\\__ \\ | | | | | (_| | |  | |_ \n"
+         "\t|___/_| |_| |_|\\__,_|_|   \\__|\n"
+         "\tA String Matching Research Tool\n"
+         "\tby Simone Faro, Thierry Lecroq and Reini Urban.\n"
+         "\tLast Update: Sep 2026\n"
+         " \n"
+         "\tIf you use this tool in your research please cite the following paper:\n"
+         "\t| Simone Faro and Thierry Lecroq\n"
+         "\t| The Exact Online String Matching Problem: a Review of the Most Recent Results\n"
+         "\t| ACM Computing Surveys, Vol. 45(2): p.13 (2013)\n"
+         " \n");
+}
+
 void printManual() {
-  if (system("./logo"))
-    exit(1);
+  printLogo();
   printf("\tThis is a basic help guide for using the tool\n\n");
   // printf("\t-alpha S      sets to S the size of the alphabet (default
   // 256)\n");
@@ -161,8 +174,8 @@ void generateCode(char *code) {
 #if !defined(HAVE_SHM) || !defined(HAVE_POSIX_SIGNALS)
 int execute(enum algo_id algo, unsigned char *P, int m, unsigned char *T,
             int n) {
-  char command[100];
-  snprintf(command, sizeof(command), "./%s/%s %s %d %s %d", BINDIR,
+  char command[1024];
+  snprintf(command, sizeof(command), "%s/%s %s %d %s %d", SMART_BINDIR,
            ALGO_NAME[algo], P, m, T, n);
   return system(command);
 }
@@ -173,7 +186,7 @@ int execute(enum algo_id algo, int m, int n, int *count, unsigned timeout_ms) {
   struct itimerval no_timer = {0};
   struct sigaction action = {0};
   struct sigaction old_action;
-  char argv0[64];
+  char argv0[512];
   char argv[9][12];
   int status;
   pid_t wait_result;
@@ -209,7 +222,7 @@ int execute(enum algo_id algo, int m, int n, int *count, unsigned timeout_ms) {
       sigprocmask(SIG_SETMASK, &old_set, NULL);
       sigaction(SIGALRM, &old_action, NULL);
     }
-    snprintf(argv0, sizeof(argv0), "%s/%s", BINDIR, ALGO_NAME[algo]);
+    snprintf(argv0, sizeof(argv0), "%s/%s", SMART_BINDIR, ALGO_NAME[algo]);
     snprintf(argv[1], sizeof(argv[1]), "shared");
     snprintf(argv[2], sizeof(argv[2]), "%d", shmids[shm_P].key);
     snprintf(argv[3], sizeof(argv[3]), "%d", m);
@@ -300,8 +313,10 @@ int run_setting(char *filename, unsigned char *T, int n, int alpha, int *FREQ,
     char logfile[100];
     sprintf(logfile, "results/%s", code);
 #ifndef _WIN32
+    mkdir("results", 0775); // in the current directory, also when installed
     mkdir(logfile, 0775);
 #else
+    mkdir("results");
     mkdir(logfile);
 #endif
     strncat(logfile, "/errorlog.txt", SZNCAT(logfile));
@@ -331,7 +346,6 @@ int run_setting(char *filename, unsigned char *T, int n, int alpha, int *FREQ,
     if (EXECUTE[i])
       num_running++;
 
-  // i=system("./logo");
   for (il = 0; PATT_SIZE[il] > 0; il++) {
     if (PATT_SIZE[il] >= MINLEN && PATT_SIZE[il] <= MAXLEN &&
         PATT_SIZE[il] <= (unsigned)n) {
@@ -785,8 +799,7 @@ int main(int argc, const char *argv[]) {
   T = shmalloc(shm_T, size); // text
 
   if (options.simple) {
-    if (system("./logo"))
-      perror("logo");
+    printLogo();
     // experimental results on a single pattern and a single text
     n = strlen((char *)simpleText);
     int m = strlen((char *)simplePattern);
@@ -816,8 +829,7 @@ int main(int argc, const char *argv[]) {
     // no output is given for the simple case;
   } else if (strcmp(filename, "all") != 0) {
     // experimental results on a list of text buffers
-    if (system("./logo"))
-      perror("logo");
+    printLogo();
     char list_of_filenames[NumSetting][50];
     int num_buffers = split_filelist(filename, list_of_filenames);
 
@@ -830,7 +842,7 @@ int main(int argc, const char *argv[]) {
       printf("\n\tTry to process archive (%d/%d) %s\n", k + 1, num_buffers,
              list_of_filenames[k]);
       char fullpath[800];
-      snprintf(fullpath, sizeof(fullpath), "data/%s", list_of_filenames[k]);
+      snprintf(fullpath, sizeof(fullpath), "%s/data/%s", SMART_DATADIR, list_of_filenames[k]);
       // initialize the text and frequency vector
       if (!(n = getText(T, fullpath, FREQ, TSIZE, verbose))) {
         goto end_shm;
@@ -852,8 +864,7 @@ int main(int argc, const char *argv[]) {
       outputINDEX(list_of_filenames, num_buffers, expcode);
     }
   } else {
-    if (system("./logo"))
-      perror("logo");
+    printLogo();
     // starts experimental results on all texts
     char list_of_filenames[NumSetting][50];
     int num_buffers = split_filelist(filename, list_of_filenames);
@@ -862,14 +873,15 @@ int main(int argc, const char *argv[]) {
     generateCode(expcode);
     printf("\tStarting experimental tests with code %s\n", expcode);
     for (unsigned sett = 0; sett < NumSetting; sett++) {
-      char fullpath[100];
-      strncpy(fullpath, "data/", SZNCPY(fullpath));
-      strncat(fullpath, SETTING_BUFFER[sett], SZNCAT(fullpath));
+      char fullpath[800];
+      snprintf(fullpath, sizeof(fullpath), "%s/data/%s", SMART_DATADIR, SETTING_BUFFER[sett]);
       alpha = SETTING_ALPHA_SIZE[sett];
       printf("\n\tTry to process archive %s\n", SETTING_BUFFER[sett]);
-      // initialize the frequency vector
+      // initialize the frequency vector. A package may come without some
+      // of the texts: skip those.
       if (!(n = getText(T, fullpath, FREQ, TSIZE, verbose))) {
-        goto end_shm;
+        printf("\tSkipping %s\n", SETTING_BUFFER[sett]);
+        continue;
       }
       //printf("\tText buffer of dimension %d byte\n", n);
       time_t date_timer;

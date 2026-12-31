@@ -32,6 +32,27 @@
 #define SZNCAT(x) sizeof(x) - strlen(x) - 1
 #define SZNCPY(x) sizeof(x) - 1
 
+// Where the algorithm binaries, the data/ texts and the test program
+// are: in the build tree by default,
+// the installed places with `make PREFIX=...`. The environment variables
+// SMART_BINDIR, SMART_DATADIR and SMART_TEST override them at run time.
+#ifndef BINDIR
+#define BINDIR "bin"
+#endif
+#ifndef PKGDATADIR
+#define PKGDATADIR "."
+#endif
+#ifndef TESTPROG
+#define TESTPROG "./test"
+#endif
+static inline const char *smart_path(const char *env, const char *def) {
+  const char *s = getenv(env);
+  return s && *s ? s : def;
+}
+#define SMART_BINDIR smart_path("SMART_BINDIR", BINDIR)
+#define SMART_DATADIR smart_path("SMART_DATADIR", PKGDATADIR)
+#define SMART_TEST smart_path("SMART_TEST", TESTPROG)
+
 int string2decimal(char *s) {
   int i;
   int decimal;
@@ -285,7 +306,7 @@ void textStats(unsigned char *T, int n, int FREQ[SIGMA]) {
 int getText(unsigned char *T, char *path, int FREQ[SIGMA], int TSIZE, int verbose) {
   // obtains the input text
   int j, i = 0;
-  char indexfilename[100];
+  char indexfilename[512];
   strncpy(indexfilename, path, SZNCPY(indexfilename));
   strncat(indexfilename, "/index.txt", SZNCAT(indexfilename));
   FILE *index;
@@ -293,7 +314,7 @@ int getText(unsigned char *T, char *path, int FREQ[SIGMA], int TSIZE, int verbos
     char c;
     while (i < TSIZE && (c = getc(index)) != EOF) {
       if (c == '#') {
-        char filename[100];
+        char filename[512];
         strncpy(filename, path, SZNCPY(filename));
         j = strlen(filename);
         filename[j++] = '/';
