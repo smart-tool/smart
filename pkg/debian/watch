@@ -1,0 +1,7 @@
+Version: 5
+
+Template: Github
+Owner: rurban
+Project: smart
+Repack-Suffix: +ds
+Dversion-Mangle: auto

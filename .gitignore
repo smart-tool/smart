@@ -40,3 +40,9 @@ compile_commands.events.json
 /verify/*.c
 /verify/*.log
 .cache
+/pkg/debian-out/
+/pkg/fedora/*.tar.xz
+/pkg/fedora/*.rpm
+/smart-*.tar.gz
+/smart-*.tar.xz
+/smart-*.sig.txt

@@ -1,0 +1,32 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+include /usr/share/dpkg/buildflags.mk
+include /usr/share/dpkg/buildtools.mk
+
+# NATIVE=0: no -march=native. MACHINE: the build is native, also on a
+# 64-bit kernel under a 32-bit userland, where uname -m differs.
+SMART_MAKE = NATIVE=0 PREFIX=/usr CC=$(CC) \
+	CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" LDFLAGS="$(LDFLAGS)" \
+	MACHINE=$(shell $(CC) -dumpmachine | cut -f1 -d-)
+# a few algorithms of each kind: the full benchmark takes hours
+TESTS = bf bm hor kmp bmh2 musl1 tbm so ssm qf33 fndm twfr3
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	dh_auto_build -- $(SMART_MAKE) all data/.textgen-stamp
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	set -e; for t in $(TESTS); do \
+	  echo $$t; SMART_BINDIR=bin SMART_DATADIR=. ./test $$t -nv; \
+	done
+endif
+
+override_dh_auto_install:
+	$(MAKE) $(SMART_MAKE) DESTDIR=$(CURDIR)/debian/tmp install
+
+override_dh_auto_clean:
+	dh_auto_clean
+	rm -f data/.textgen-stamp

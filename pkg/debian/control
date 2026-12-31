@@ -1,0 +1,40 @@
+Source: smart
+Section: science
+Priority: optional
+Maintainer: Reini Urban <reini.urban@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.4
+Rules-Requires-Root: no
+Homepage: https://github.com/rurban/smart
+Vcs-Browser: https://salsa.debian.org/rurban/smart
+Vcs-Git: https://salsa.debian.org/rurban/smart.git
+
+Package: smart
+Architecture: any
+Depends: smart-data (= ${source:Version}),
+         ${misc:Depends},
+         ${shlibs:Depends}
+Description: string matching algorithms research tool
+ SMART (String Matching Algorithm Research Tool) implements almost all
+ exact string matching algorithms published since 1970, about 270 of
+ them, in C, and compares their running times on texts of different
+ alphabets and pattern lengths. All the algorithms are tested for
+ correctness and fixed for memory overflows, with bounded pattern and
+ text lengths.
+ .
+ smart runs the benchmarks, smart-test checks an algorithm against brute
+ force, smart-select chooses the algorithms to run, and smart-show prints
+ the license. The algorithms are in /usr/libexec/smart.
+
+Package: smart-data
+Architecture: all
+Multi-Arch: foreign
+Depends: ${misc:Depends}
+Description: string matching algorithms research tool - texts
+ SMART (String Matching Algorithm Research Tool) implements almost all
+ exact string matching algorithms published since 1970, and compares
+ their running times.
+ .
+ This package contains the texts that the benchmarks search: English,
+ French and Chinese natural language texts, a genome, protein sequences
+ and random texts over alphabets of 2 to 256 characters.

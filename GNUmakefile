@@ -26,25 +26,36 @@ ifeq (, $(shell command -v timeout))
   TIMEOUT_30s =
 endif
 BINDIR   := bin
+# NATIVE=0: no -march=native, for packages that run on other machines
+# than the one that built them. CFLAGS from the environment or the
+# command line replace the default optimization flags; DEFS keeps the
+# -D and other options that the build needs.
+NATIVE   ?= 1
+DEFS     :=
 ALGOSINC := $(wildcard source/algos/include/*.h)
 SRCINC   := $(wildcard source/*.h)
 ifeq ($(ASAN),1)
   SANITIZE=1
 endif
 ifneq ($(filter aarch64 arm64,$(ARCH)),)
-  CFLAGS  := -O3 -Wall
+  CFLAGS  ?= -O3 -Wall
   NON_SSE = source/algos/ssef.c source/algos/simdkr.c
   ALGOSRC := $(filter-out $(NON_SSE),$(wildcard source/algos/*.c))
 else
 ifneq ($(ARCH),x86_64)
-  CFLAGS  := -O3 -Wall
+  CFLAGS  ?= -O3 -Wall
   NON_SSE = source/algos/epsm.c source/algos/ssecp.c source/algos/ssef.c source/algos/simdkr.c
   ALGOSRC := $(filter-out $(NON_SSE),$(wildcard source/algos/*.c))
 else
-  CFLAGS  := -O3 -march=native -mtune=native -Wall -Wfatal-errors
+  ifeq ($(NATIVE),1)
+    CFLAGS ?= -O3 -march=native -mtune=native -Wall -Wfatal-errors
+  else
+    CFLAGS ?= -O3 -Wall
+  endif
   ifeq ($(SANITIZE),1)
     BINDIR = bin/asan
-    CFLAGS += -O1 -g -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -DBINDIR=\"$(BINDIR)\"
+    CFLAGS += -O1 -g -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all
+    DEFS += -DBINDIR=\"$(BINDIR)\" -DTESTPROG=\"./test-asan\"
   endif
   ifeq ($(DEBUG),1)
     CFLAGS += -O0 -DDEBUG
@@ -52,7 +63,8 @@ else
   ifeq ($(FUZZ),1)
     CC = afl-clang-lto
     BINDIR = bin/fuzz
-    CFLAGS = -Og -g -Isource/algos -fsanitize=address,undefined -fno-sanitize-recover=all -march=native -mtune=native -DFUZZ -DBINDIR=\"$(BINDIR)\"
+    CFLAGS = -Og -g -Isource/algos -fsanitize=address,undefined -fno-sanitize-recover=all -march=native -mtune=native -DFUZZ
+    DEFS += -DBINDIR=\"$(BINDIR)\" -DTESTPROG=\"./test-fuzz\"
   endif
   ALGOSRC := $(wildcard source/algos/*.c)
 endif
@@ -152,17 +164,17 @@ ifeq ($(FREESTANDING),1)
 ifneq ($(ASSERT),1)
   ifneq ($(SANITIZE),1)
     ifneq ($(FUZZ),1)
-      CFLAGS += -DNDEBUG
+      DEFS += -DNDEBUG
     endif
   endif
 endif
 ifeq ($(NOSHM),1)
-  CFLAGS += -DNOSHM
+  DEFS += -DNOSHM
 endif
 ifneq ($(ARCH),$(MACHINE))
   ifeq ($(BINDIR),bin)
     BINDIR = bin/$(ARCH)
-    CFLAGS += -DBINDIR=\"$(BINDIR)\"
+    DEFS += -DBINDIR=\"$(BINDIR)\"
   endif
   DRV = qemu-$(ARCH)
 else
@@ -177,7 +189,7 @@ else
     ifneq ($(TARGET),$(OS))
       ifeq ($(BINDIR),bin)
         BINDIR = bin/$(TARGET)
-        CFLAGS += -DBINDIR=\"$(BINDIR)\"
+        DEFS += -DBINDIR=\"$(BINDIR)\"
       endif
       ifeq ($(TARGET),mingw32)
         ALGOSRC := $(filter-out source/algos/libc1.c,$(wildcard source/algos/*.c))
@@ -188,6 +200,22 @@ else
     endif
   endif
 endif
+# make PREFIX=/usr && make PREFIX=/usr DESTDIR=... install: the programs
+# look for the algorithms, the texts and smart-test where they are
+# installed. Without PREFIX they run in this directory.
+PREFIX ?=
+ifneq ($(PREFIX),)
+  bindir     ?= $(PREFIX)/bin
+  libexecdir ?= $(PREFIX)/libexec
+  datadir    ?= $(PREFIX)/share
+  ifeq ($(BINDIR),bin)
+    DEFS += -DBINDIR=\"$(libexecdir)/smart\" -DPKGDATADIR=\"$(datadir)/smart\" \
+      -DTESTPROG=\"$(bindir)/smart-test\"
+  endif
+endif
+# the texts that are installed
+DATA_DIRS ?= chineseTexts englishTexts frenchTexts genome italianTexts \
+  midimusic protein rand2 rand4 rand8 rand16 rand32 rand64 rand128 rand256
 ALLSRC  = $(ALGOSRC) $(wildcard source/*.c) $(SRCINC) $(ALGOSINC)
 BINS    = $(patsubst source/algos/%,$(BINDIR)/%,$(patsubst %.c,%,$(ALGOSRC)))
 ifeq ($(SANITIZE),1)
@@ -212,7 +240,7 @@ TESTS := $(shell shuf -n 10 good.lst)
 ifeq ($(TESTS),)
   TESTS = hor mp kmp musl1 tbm so ssm qf33 twfr3 fndm
 endif
-COMPILE = $(CC) -c $(CFLAGS)
+COMPILE = $(CC) -c $(CFLAGS) $(DEFS) $(CPPFLAGS)
 
 ifeq ($(FREESTANDING),1)
 # smart/test/select/algocfg/compilesm/show/textgen are host orchestration
@@ -237,20 +265,27 @@ data/.textgen-stamp: textgen
 	@touch $@
 
 ifneq ($(FREESTANDING),1)
-$(BINDIR)/hpbm: CFLAGS += -fopenmp
+$(BINDIR)/hpbm: DEFS += -fopenmp
+endif
+ifeq ($(ARCH),x86_64)
+ifneq ($(NATIVE),1)
+# they need SSE4.2 and popcnt: without them they fail (SIGILL) only on
+# x86-64 CPUs older than Nehalem (2008), the others run anywhere.
+$(BINDIR)/epsm $(BINDIR)/ssecp: DEFS += -msse4.2 -mpopcnt
+endif
 endif
 
 $(BINDIR)/%: source/algos/%.c $(ALGOSINC) GNUmakefile
-	@test -d $(BINDIR) || mkdir $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $@
+	@test -d $(BINDIR) || mkdir -p $(BINDIR)
+	$(CC) $(CFLAGS) $(DEFS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 ./%-fuzz: source/%.c $(SRCINC) source/algos/include/shmids.h GNUmakefile
-	$(CC) $(CFLAGS) -DFUZZ $< -std=gnu99 -o $@ -lm
+	$(CC) $(CFLAGS) $(DEFS) $(CPPFLAGS) -DFUZZ $< -std=gnu99 -o $@ $(LDFLAGS) -lm
 ./%-asan: source/%.c $(SRCINC) source/algos/include/shmids.h GNUmakefile
-	$(CC) $(CFLAGS) $< -std=gnu99 -o $@ -lm
+	$(CC) $(CFLAGS) $(DEFS) $(CPPFLAGS) $< -std=gnu99 -o $@ $(LDFLAGS) -lm
 ./%: source/%.c $(SRCINC) source/algos/include/shmids.h GNUmakefile
-	$(CC) $(CFLAGS) $< -std=gnu99 -o $@ -lm
+	$(CC) $(CFLAGS) $(DEFS) $(CPPFLAGS) $< -std=gnu99 -o $@ $(LDFLAGS) -lm
 $(SELECTBIN): source/selectAlgo.c $(SRCINC) GNUmakefile
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) $(DEFS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 verify/%.vfy: source/algos/%.c $(ALGOSINC) algocfg GNUmakefile
 	b=`basename $@ .vfy`; echo -n "cmd="; ./algocfg $$b cbmc; \
 	  cmd=`./algocfg $$b cbmc`; \
@@ -274,21 +309,80 @@ verify/%.vfy-trace: source/algos/%.c $(ALGOSINC) algocfg GNUmakefile
 	  goto-analyzer -Isource/algos -DCBMC --verify --recursive-interprocedural source/algos/$$b.c | tee -a $@; \
 	fi
 
-.PHONY: check clean all lint verify check-verify verify-trace fmt cppcheck clang-tidy fuzz
+.PHONY: check clean all lint verify check-verify verify-trace fmt cppcheck clang-tidy fuzz install
+.PHONY: dist release-check release
+# make dist VERSION=26.12: the sources of HEAD as smart-VERSION.tar.gz and
+# .tar.xz, and smart-VERSION-clean.tar.xz, the source of the packages:
+# without the Files-Excluded of pkg/debian/copyright.
+VERSION ?= $(shell git describe --tags --abbrev=0)
+DISTVER = $(patsubst v%,%,$(VERSION))
+DIST_EXCLUDE = $(shell sed -n '/^Files-Excluded:/,/^$$/{s/^Files-Excluded://;p}' pkg/debian/copyright)
+dist:
+	@if test -n "$$(git status --porcelain --untracked-files=no)"; then \
+	  echo 'make dist: uncommitted changes, which the archives of HEAD would not have' >&2; \
+	  exit 1; \
+	fi
+	rm -rf smart-$(DISTVER)
+	git archive --prefix=smart-$(DISTVER)/ -o smart-$(DISTVER).tar.gz HEAD
+	git archive --prefix=smart-$(DISTVER)/ HEAD | xz -T0 > smart-$(DISTVER).tar.xz
+	git archive --prefix=smart-$(DISTVER)/ HEAD | tar x
+	cd smart-$(DISTVER) && rm -rf $(DIST_EXCLUDE)
+	tar cf - smart-$(DISTVER) | xz -T0 > smart-$(DISTVER)-clean.tar.xz
+	rm -rf smart-$(DISTVER)
+
+# Check a release can be cut, without tagging or pushing: clean signed
+# master, NEWS dated today, free tag, the dist archives, a package-like
+# build and install of the clean one, GPG key and gh login, and on Fedora
+# a dry run of the packages (pkg/releaser.sh --local). See
+# tools/release-check.sh.
+# Usage: make release-check VERSION=26.12
+release-check: dist
+	tools/release-check.sh $(DISTVER)
+
+# Cut and publish a signed release: release-check, then
+# tools/mk-release.sh tags, pushes, waits for CI (a macOS job without a
+# runner or over its timeout does not stop it), signs the archives and
+# creates the GitHub release with the NEWS section. Then the Fedora and
+# Debian packages of it are built and published by pkg/releaser.sh
+# $(RELEASER_FLAGS), on Fedora only, where it runs.
+# Usage: make release VERSION=26.12
+RELEASER_FLAGS ?= --koji --mentors
+release: release-check
+	tools/mk-release.sh $(DISTVER)
+	@grep -qs '^ID=fedora$$' /etc/os-release || echo "packages not built, on Fedora only: pkg/releaser.sh $(RELEASER_FLAGS) $(DISTVER)"
+	@! grep -qs '^ID=fedora$$' /etc/os-release || pkg/releaser.sh $(RELEASER_FLAGS) $(DISTVER)
+# also after make PREFIX=...: the programs of this directory, before install
+CHECK_ENV = SMART_BINDIR=$(BINDIR) SMART_DATADIR=. SMART_TEST=./$(TESTBIN)
 check: all $(DATA_RAND)
 	@-cp algorithms.lst algorithms.lst.bak
-	$(DRV) ./$(SELECTBIN) -all
-	$(DRV) ./$(SELECTBIN) -which | grep br
+	$(CHECK_ENV) $(DRV) ./$(SELECTBIN) -all
+	$(CHECK_ENV) $(DRV) ./$(SELECTBIN) -which | grep br
 	-cp $(BINDIR)/br $(BINDIR)/br1
-	$(DRV) ./$(SELECTBIN) -add br1
+	$(CHECK_ENV) $(DRV) ./$(SELECTBIN) -add br1
 	-rm $(BINDIR)/br1
-	$(DRV) ./$(SELECTBIN) -none $(TESTS)
-	$(DRV) ./$(SMARTBIN) -text rand4:rand32 -plen 2:4:16
-	$(DRV) ./$(SMARTBIN) -simple abab chbjhxsscsjndwkjnjdnwelabakdlkewdkklewlkdewlkdnewknabdewab
-	for t in $(TESTS); do echo $$t -nv; $(DRV) ./$(TESTBIN) $$t -nv; done
-	for t in $(TESTS); do echo $$t -nv rand2 2; $(DRV) ./$(TESTBIN) $$t -nv rand2 2; done
-	$(DRV) ./$(SELECTBIN) -all
+	$(CHECK_ENV) $(DRV) ./$(SELECTBIN) -none $(TESTS)
+	$(CHECK_ENV) $(DRV) ./$(SMARTBIN) -text rand4:rand32 -plen 2:4:16
+	$(CHECK_ENV) $(DRV) ./$(SMARTBIN) -simple abab chbjhxsscsjndwkjnjdnwelabakdlkewdkklewlkdewlkdnewknabdewab
+	for t in $(TESTS); do echo $$t -nv; $(CHECK_ENV) $(DRV) ./$(TESTBIN) $$t -nv; done
+	for t in $(TESTS); do echo $$t -nv rand2 2; $(CHECK_ENV) $(DRV) ./$(TESTBIN) $$t -nv rand2 2; done
+	$(CHECK_ENV) $(DRV) ./$(SELECTBIN) -all
 	@-test -f algorithms.lst.bak && mv algorithms.lst.bak algorithms.lst
+
+# smart, smart-test, smart-select and smart-show in bindir, the algorithms
+# in libexecdir/smart, the texts in datadir/smart/data.
+install: $(HELPERS) $(BINS) $(DATA_RAND)
+	@test -n "$(PREFIX)" || { echo "make PREFIX=/usr/local first: the programs must know where they are installed" >&2; exit 1; }
+	install -d $(DESTDIR)$(bindir) $(DESTDIR)$(libexecdir)/smart $(DESTDIR)$(datadir)/smart/data
+	install -m 755 $(SMARTBIN) $(DESTDIR)$(bindir)/smart
+	install -m 755 $(TESTBIN) $(DESTDIR)$(bindir)/smart-test
+	install -m 755 $(SELECTBIN) $(DESTDIR)$(bindir)/smart-select
+	install -m 755 show $(DESTDIR)$(bindir)/smart-show
+	install -m 755 $(BINS) $(DESTDIR)$(libexecdir)/smart
+	for d in $(DATA_DIRS); do \
+	  test -d data/$$d || continue; \
+	  install -d $(DESTDIR)$(datadir)/smart/data/$$d && \
+	  install -m 644 data/$$d/* $(DESTDIR)$(datadir)/smart/data/$$d || exit 1; \
+	done
 lint: algocfg cppcheck clang-tidy sanitizer.log
 # for newer cppcheck
 #CPPCHECK_ARGS="-j4 --enable=warning,portability --inline-suppr --check-level=exhaustive"
