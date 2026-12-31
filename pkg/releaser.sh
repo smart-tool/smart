@@ -103,12 +103,8 @@ copr_chroots="fedora-45-x86_64 fedora-45-aarch64 fedora-rawhide-x86_64 fedora-ra
 tag_archive() { echo "https://github.com/$repo/archive/refs/tags/$tag.tar.gz"; }
 # Fedora: adjust the spec after the version bump. Source0 is the signed
 # release asset of `make dist`, the archive of the tag without the excluded
-# files: spectool downloads it, so drop a stale copy. --local copies the one
-# of `make dist`.
-fedora_prepare() {
-    [ $local = 0 ] || return 0
-    rm -f "$top/$fedora_dir/$name-$version-clean.tar.xz"
-}
+# files; --local copies the one of `make dist`.
+fedora_prepare() { :; }
 # Debian: download the upstream sources into the work directory $1
 debian_fetch() {
     if [ $local = 1 ]; then
@@ -188,11 +184,15 @@ fedora() {
         11) die "fedora: $spec is at $cur, newer than $version" ;;
     esac
     fedora_prepare "$spec"
-    # spectool keeps a source that is there
+    local s f
+    # spectool keeps a source that is there: drop the downloaded ones, which
+    # may be stale, so that the SRPM has the published files
+    for s in $(spectool -l "$spec" | sed -n 's/^[^:]*: *\(https\{0,1\}:\/\/\)/\1/p'); do
+        rm -f "$d/${s##*/}"
+    done
     [ $local = 0 ] || cp "$(local_source)" "$d/$(spectool -l -s 0 "$spec" | sed 's/^[^:]*: *//;s/.*\///')"
     (cd "$d" && spectool -g -C . "$name.spec" >/dev/null)
     # spectool exits 0 when a download fails
-    local s f
     for s in $(spectool -l "$spec" | sed 's/^[^:]*: *//'); do
         f=${s##*/}
         [ -f "$d/$f" ] || die "fedora: $f is missing, download of $s failed"
