@@ -31,7 +31,8 @@
 #   clear: the Liber Liber and MIDI texts, and the unused old RGraph
 #   scripts. smart skips the texts it does not have.
 #   Debian: mk-origtargz makes smart_VERSION+ds.orig.tar.xz. Fedora:
-#   smart-VERSION-clean.tar.xz, made here, or by `make dist` for --local.
+#   smart-VERSION-clean.tar.xz, the signed asset of the GitHub release made
+#   by `make dist`, or the local one for --local.
 #
 # WHAT IT DOES
 #   Fedora, in pkg/fedora:
@@ -98,23 +99,15 @@ deb_suffix=+ds              # the orig tarball is repacked: VERSION+ds-1
 fedora_gh_release=upstream
 copr_chroots="fedora-45-x86_64 fedora-45-aarch64 fedora-rawhide-x86_64 fedora-rawhide-aarch64"
 
-# the files that the packages leave out, from Files-Excluded of debian/copyright
-files_excluded() {
-    sed -n '/^Files-Excluded:/,/^$/{s/^Files-Excluded://;p}' "$top/$debian_dir/copyright"
-}
 # the GitHub archive of the tag
 tag_archive() { echo "https://github.com/$repo/archive/refs/tags/$tag.tar.gz"; }
-# Fedora: adjust the spec after the version bump. Source0 is the archive of
-# the tag without the excluded files; --local copies the one of `make dist`.
+# Fedora: adjust the spec after the version bump. Source0 is the signed
+# release asset of `make dist`, the archive of the tag without the excluded
+# files: spectool downloads it, so drop a stale copy. --local copies the one
+# of `make dist`.
 fedora_prepare() {
-    local out=$top/$fedora_dir/$name-$version-clean.tar.xz w
     [ $local = 0 ] || return 0
-    w=$(mktemp -d)
-    curl -sfL "$(tag_archive)" | tar xz -C "$w" || die "fedora: download of $(tag_archive) failed"
-    # shellcheck disable=SC2046
-    (cd "$w/$name-$version" && rm -rf $(files_excluded))
-    tar cJf "$out" -C "$w" "$name-$version"
-    rm -rf "$w"
+    rm -f "$top/$fedora_dir/$name-$version-clean.tar.xz"
 }
 # Debian: download the upstream sources into the work directory $1
 debian_fetch() {

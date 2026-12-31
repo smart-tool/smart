@@ -14,14 +14,10 @@ Summary:        String matching algorithms research tool
 #   and the Project Gutenberg eBooks of smart-data
 License:        GPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause AND MIT AND LicenseRef-SMART-2011
 URL:            https://github.com/rurban/smart
-# The archive of the tag without the files whose license is not clear:
-# data/italianTexts, data/midimusic, and the unused results/js/RGraph.*.
-# pkg/releaser.sh makes it, or `make dist`:
-#   curl -L %%{url}/archive/refs/tags/%%{version}.tar.gz | tar xz
-#   cd smart-%%{version} && rm -rf data/italianTexts data/midimusic \
-#     results/js/RGraph.* && cd ..
-#   tar cJf smart-%%{version}-clean.tar.xz smart-%%{version}
-Source0:        %{name}-%{version}-clean.tar.xz
+# The signed release asset: the archive of the tag without the files whose
+# license is not clear: data/italianTexts, data/midimusic, and the unused
+# results/js/RGraph.*, made by `make dist`.
+Source0:        %{url}/releases/download/%{version}/%{name}-%{version}-clean.tar.xz
 
 BuildRequires:  gcc
 BuildRequires:  make
@@ -44,7 +40,7 @@ text lengths.
 
 smart runs the benchmarks, smart-test checks an algorithm against brute
 force, smart-select chooses the algorithms to run, and smart-show prints
-the license. The algorithms are in %{_libexecdir}/smart.
+the license. The algorithms are installed in a private libexec directory.
 
 %package data
 Summary:        Texts for the SMART string matching benchmarks
