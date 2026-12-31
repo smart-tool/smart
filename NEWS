@@ -41,6 +41,8 @@ first. For the complete list of changes see the git log.
 
   Licenses: smart is GPL-3.0-or-later, as the file headers say;
   copyright.txt said LGPL. It lists the parts under other licenses.
+  The hash chain algorithms of Matt Palmer are BSD-3-Clause now; their
+  files said "All rights reserved".
 
   Packages: pkg/debian and pkg/fedora, made and published by
   pkg/releaser.sh, without the texts whose license is not clear.
