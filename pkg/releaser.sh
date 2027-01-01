@@ -1,5 +1,6 @@
 #!/bin/bash
-# pkg/releaser.sh - update the Fedora and Debian packages of smart after a release
+# pkg/releaser.sh - update the Fedora and Debian packages of smart after a release,
+# smart-strmatch: smart is too generic a package name, and a retired one
 #
 # SYNOPSIS
 #   pkg/releaser.sh [options] [VERSION]
@@ -30,19 +31,19 @@
 #   files of Files-Excluded in pkg/debian/copyright, whose license is not
 #   clear: the Liber Liber and MIDI texts, and the unused old RGraph
 #   scripts. smart skips the texts it does not have.
-#   Debian: mk-origtargz makes smart_VERSION+ds.orig.tar.xz. Fedora:
+#   Debian: mk-origtargz makes smart-strmatch_VERSION+ds.orig.tar.xz. Fedora:
 #   smart-VERSION-clean.tar.xz, the signed asset of the GitHub release made
 #   by `make dist`, or the local one for --local.
 #
 # WHAT IT DOES
 #   Fedora, in pkg/fedora:
-#     1. bumps smart.spec to VERSION-1 with rpmdev-bumpspec when the spec has
+#     1. bumps smart-strmatch.spec to VERSION-1 with rpmdev-bumpspec when the spec has
 #        an older version
 #     2. makes the clean source tarball, and runs %prep: it stops when a
 #        patch does not apply anymore, because it is upstream now
 #     3. builds the SRPM; with --mock also the RPMs in mock
 #     4. unless -n: koji scratch builds (--koji), a copr build in
-#        rurban/smart, and uploads smart.spec and the SRPM to the GitHub
+#        rurban/smart-strmatch, and uploads smart-strmatch.spec and the SRPM to the GitHub
 #        release VERSION, or to the pre-release fedora-VERSION-RELEASE when
 #        that is immutable
 #   Debian, in a debian:sid container:
@@ -65,13 +66,12 @@
 #        pkg/releaser.sh -n
 #      which bumps both changelogs and builds and tests everything, without
 #      publishing. Fix and repeat until it passes.
-#   3. Review and commit the bumped pkg/fedora/smart.spec and
+#   3. Review and commit the bumped pkg/fedora/smart-strmatch.spec and
 #      pkg/debian/changelog.
 #   4. Publish:
 #        pkg/releaser.sh --koji --mentors
 #      Fedora: the copr build, koji scratch builds and the GitHub uploads.
-#      smart is a retired Fedora package name: the first build needs an
-#      unretirement and a package review. Debian: the source is on
+#      The first build needs a package review. Debian: the source is on
 #      mentors.debian.net; ask a sponsor to upload it. The first upload
 #      needs an ITP bug, closed in the changelog.
 #   5. Commit and push pkg/.
@@ -86,7 +86,8 @@
 set -euo pipefail
 
 ### project configuration
-name=smart
+name=smart-strmatch         # the package; smart is generic, and was SmartPM
+upstream=smart              # the archives and their top directory
 repo=rurban/smart
 tag_prefix=                 # the git tag of VERSION is $tag_prefix$VERSION
 fedora_dir=pkg/fedora       # with $name.spec
@@ -108,19 +109,19 @@ fedora_prepare() { :; }
 # Debian: download the upstream sources into the work directory $1
 debian_fetch() {
     if [ $local = 1 ]; then
-        cp "$(local_source)" "$1/$name-$version.tar.xz"
+        cp "$(local_source)" "$1/$upstream-$version.tar.xz"
         return
     fi
-    curl -sfL -o "$1/$name-$version.tar.gz" "$(tag_archive)"
+    curl -sfL -o "$1/$upstream-$version.tar.gz" "$(tag_archive)"
 }
 # --local: the archive of `make dist`, without the excluded files
-local_source() { echo "$top/$name-$version-clean.tar.xz"; }
+local_source() { echo "$top/$upstream-$version-clean.tar.xz"; }
 # Debian: shell code run in /work of the container, which creates the orig
 # tarball and unpacks it to /work/src
 debian_unpack() {
     cat <<EOF
 mk-origtargz --package $name --version $version --repack-suffix $deb_suffix \\
-  --compression xz --copyright-file debian/copyright -C . $name-$version.tar.*
+  --compression xz --copyright-file debian/copyright -C . $upstream-$version.tar.*
 # the clean tarball of --local: nothing to remove, so no suffix
 [ -e ${name}_$version$deb_suffix.orig.tar.xz ] ||
   cp -L ${name}_$version.orig.tar.xz ${name}_$version$deb_suffix.orig.tar.xz

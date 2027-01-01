@@ -1,4 +1,4 @@
-Name:           smart
+Name:           smart-strmatch
 Version:        26.12
 Release:        1%{?dist}
 Summary:        String matching algorithms research tool
@@ -11,13 +11,13 @@ Summary:        String matching algorithms research tool
 #   BSD-style license of Simone Faro and Thierry Lecroq (keep the notice,
 #   mark modified versions, no endorsement), not yet in fedora-license-data
 # LicenseRef-Fedora-Public-Domain: the Canterbury and Protein corpus texts,
-#   and the Project Gutenberg eBooks of smart-data
+#   and the Project Gutenberg eBooks of smart-strmatch-data
 License:        GPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause AND MIT AND LicenseRef-SMART-2011
 URL:            https://github.com/rurban/smart
 # The signed release asset: the archive of the tag without the files whose
 # license is not clear: data/italianTexts, data/midimusic, and the unused
 # results/js/RGraph.*, made by `make dist`.
-Source0:        %{url}/releases/download/%{version}/%{name}-%{version}-clean.tar.xz
+Source0:        %{url}/releases/download/%{version}/smart-%{version}-clean.tar.xz
 
 BuildRequires:  gcc
 BuildRequires:  make
@@ -53,7 +53,7 @@ natural language texts, a genome, protein sequences and random texts
 over alphabets of 2 to 256 characters.
 
 %prep
-%autosetup -p1
+%autosetup -p1 -n smart-%{version}
 
 %global smart_make \\\
   NATIVE=0 CC=gcc CFLAGS="%{build_cflags}" LDFLAGS="%{build_ldflags}" \\\

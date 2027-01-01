@@ -1,4 +1,4 @@
-smart (26.12+ds-1) unstable; urgency=medium
+smart-strmatch (26.12+ds-1) unstable; urgency=medium
 
   * Initial release. (Closes: #1159837)
 
