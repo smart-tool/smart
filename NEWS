@@ -1,0 +1,54 @@
+This is the NEWS file for SMART, the String Matching Algorithms Research
+Tool. It summarizes user-visible changes for each release, most recent
+first. For the complete list of changes see the git log.
+
+* Changes in 26.12 (2026-12-31) (Reini Urban)
+
+  A bugfix release of all the algorithms, with new ones, and Debian and
+  Fedora packages.
+
+  All the algorithms are tested against brute force, with patterns and
+  texts containing NUL (the memmem() API), and fuzzed with AFL and ASan:
+  the memory overflows, wrong shifts, missed and phantom occurrences found
+  are fixed (tvsbs-w*, ldm, musl2, tsa, tso5, fs-w*, fsbndm-w*, ufndmq*,
+  bxs*, ffs, lfs and many more). Algorithms with a minimal or maximal
+  pattern length fall back to search_small() or search_large(), which are
+  skipped in the timings. Most algorithms are formally verified with CBMC
+  (and ESBMC, goto-analyzer) for bounded pattern and text lengths:
+  make verify, algocfg.
+
+  New algorithms: 272 now. The hash chain family (hc, fhc, lhc, shc) by
+  Matt Palmer, bram3/5/7, bql, sbdm (succinct backward DAWG matching),
+  bmh2, bmh4, doublehash, krsimd (AVX2 Rabin-Karp), the BM-BNDM matcher
+  and swm (simplified Wu-Manber).
+
+  smart: -plen 2:4:64 for a range of pattern lengths, -text with several
+  texts separated by ":", a summary of the results, HTML and XML reports
+  with index.html, the description of each algorithm in the output, and
+  results/EXP.../errorlog.txt with the name of the failing algorithm. The
+  algorithms run with a timeout.
+
+  Install: make PREFIX=/usr && make PREFIX=/usr install puts smart,
+  smart-test, smart-select and smart-show in /usr/bin, the algorithms in
+  /usr/libexec/smart and the texts in /usr/share/smart. The environment
+  variables SMART_BINDIR, SMART_DATADIR and SMART_TEST override where
+  they are. smart skips the texts it does not have. NATIVE=0 builds
+  without -march=native, and CFLAGS from the environment are used.
+
+  Portability: Linux, macOS, the BSDs (BSDmakefile), Windows (mingw,
+  msys2), and cross builds to aarch64, ARMv6, AVR, STM8 (sdcc), mips32
+  and riscv32 (the algorithms only).
+
+  Licenses: smart is GPL-3.0-or-later, as the file headers say;
+  copyright.txt said LGPL. It lists the parts under other licenses.
+  The hash chain algorithms of Matt Palmer are BSD-3-Clause now; their
+  files said "All rights reserved".
+
+  Packages: pkg/debian and pkg/fedora, made and published by
+  pkg/releaser.sh, without the texts whose license is not clear.
+  make release cuts a release.
+
+* Changes in 13.03 (2016-05-24) (Simone Faro and Thierry Lecroq)
+
+  SMART 13.03 of 2013, the original by Simone Faro and Thierry Lecroq,
+  imported to git.

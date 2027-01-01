@@ -1,24 +1,56 @@
 
-Copyright (c) 2012, Simone Faro and Thierry Lecroq.  
+Copyright (c) 2012, Simone Faro and Thierry Lecroq.
 http://www.dmi.unict.it/~faro/
 http://www-igm.univ-mlv.fr/~lecroq/
+Copyright (c) 2024-2026, Reini Urban and the other contributors, see git log.
+https://github.com/rurban/smart
 
-This tool is free software; you can redistribute it and/or
-modify it under the terms of the GNU Lesser General Public
-License as published by the Free Software Foundation; either
-version 3.0 of the License, or (at your option) any later version.
-(visit http://www.gnu.org/licenses/gpl.html)
+This tool is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. See LICENSE.
 
-This tool is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Lesser General Public License for more details.
+This tool is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
 
-You should have received a copy of the GNU Lesser General Public
-License along with this library; if not, write to the Free Software
-Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-02111-1307  USA.
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>.
 
-This software uses several external libraries and resources.
+SPDX-License-Identifier: GPL-3.0-or-later
 
+Parts under other licenses, compatible with it
+----------------------------------------------
 
+source/algos/fs-w*.c, fsbndm-w*.c, sbndm-w*.c:
+  Copyright (c) 2011 Simone Faro and Thierry Lecroq, under the
+  BSD-style license in each file: keep the notice, mark modified
+  versions as modified, no endorsement.
+
+source/algos/include/timer.h:
+  Copyright (c) 2009, 2010 Emanuele Giaquinta, BSD-2-Clause.
+
+source/algos/musl.c, musl1.c, musl2.c, source/algos/include/search_large.h:
+  the strstr and memmem of musl, Copyright © 2005-2020 Rich Felker,
+  et al., MIT.
+
+source/algos/bram3.c, bram5.c, bram7.c:
+  from https://github.com/ostafen/smart (Stefano Scafiti), GPL-3.
+
+source/algos/*hc[1-8].c (hc, fhc, lhc, shc):
+  Copyright 2022 Matt Palmer, contributed to SMART, BSD-3-Clause.
+
+The texts in data/
+------------------
+
+chineseTexts, frenchTexts: Project Gutenberg eBooks, under the
+  Project Gutenberg License in each file.
+englishTexts, genome: The Large Canterbury Corpus,
+  http://corpus.canterbury.ac.nz/ (King James Bible, CIA World
+  Factbook 1992, E. coli genome).
+italianTexts: Liber Liber, https://www.liberliber.it/
+protein: the Protein Corpus,
+  http://data-compression.info/Corpora/ProteinCorpus/
+midimusic: MIDI files of works by J. S. Bach.
+rand2 ... rand256: random texts, written by textgen.

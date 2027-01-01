@@ -1,0 +1,3 @@
+Test-Command: cd "$AUTOPKGTEST_TMP" && for t in bf bm hor kmp tbm; do smart-test $t -nv; done && smart-select -none bm kmp hor && smart -simple abab xxababyyabab
+Depends: @
+Restrictions: allow-stderr

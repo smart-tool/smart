@@ -1,0 +1,5 @@
+smart-strmatch (26.12+ds-1) unstable; urgency=medium
+
+  * Initial release. (Closes: #1159837)
+
+ -- Reini Urban <reini.urban@gmail.com>  Thu, 31 Dec 2026 08:00:00 +0100
