@@ -1,4 +1,4 @@
-Source: smart
+Source: smart-strmatch
 Section: science
 Priority: optional
 Maintainer: Reini Urban <reini.urban@gmail.com>
@@ -6,12 +6,12 @@ Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.7.4
 Rules-Requires-Root: no
 Homepage: https://github.com/rurban/smart
-Vcs-Browser: https://salsa.debian.org/rurban/smart
-Vcs-Git: https://salsa.debian.org/rurban/smart.git
+Vcs-Browser: https://salsa.debian.org/rurban/smart-strmatch
+Vcs-Git: https://salsa.debian.org/rurban/smart-strmatch.git
 
-Package: smart
+Package: smart-strmatch
 Architecture: any
-Depends: smart-data (= ${source:Version}),
+Depends: smart-strmatch-data (= ${source:Version}),
          ${misc:Depends},
          ${shlibs:Depends}
 Description: string matching algorithms research tool
@@ -26,7 +26,7 @@ Description: string matching algorithms research tool
  force, smart-select chooses the algorithms to run, and smart-show prints
  the license. The algorithms are in /usr/libexec/smart.
 
-Package: smart-data
+Package: smart-strmatch-data
 Architecture: all
 Multi-Arch: foreign
 Depends: ${misc:Depends}
