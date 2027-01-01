@@ -1,0 +1,10 @@
+SMART (String Matching Algorithm Research Tool) implements almost all
+exact string matching algorithms published since 1970, about 270 of
+them, in C, and compares their running times on texts of different
+alphabets and pattern lengths. All the algorithms are tested for
+correctness and fixed for memory overflows, with bounded pattern and
+text lengths.
+
+smart runs the benchmarks, smart-test checks an algorithm against brute
+force, smart-select chooses the algorithms to run, and smart-show
+prints the license. The texts are installed in share/smart.
